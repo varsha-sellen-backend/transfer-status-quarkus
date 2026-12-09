@@ -41,6 +41,17 @@ class ProblemResponseTest {
     }
 
     @Test
+    void unknownPathIsA404Problem() {
+        given().when().get("/no-such-path")
+                .then()
+                .statusCode(404)
+                .contentType(PROBLEM_JSON)
+                .body("type", equalTo("about:blank"))
+                .body("title", equalTo("Not Found"))
+                .body("instance", equalTo("/no-such-path"));
+    }
+
+    @Test
     void wrongMethodIsA405Problem() {
         given().when().delete("/transfers/{id}", "any")
                 .then()
