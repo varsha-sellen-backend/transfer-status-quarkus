@@ -1,0 +1,57 @@
+# Runs the service in JVM mode with PostgreSQL and a single-node Kafka (KRaft).
+# Build the jar first: ./mvnw package -DskipTests
+# Image names can be overridden with POSTGRES_IMAGE, KAFKA_IMAGE and BASE_IMAGE.
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:17}
+    environment:
+      POSTGRES_DB: transfers
+      POSTGRES_USER: transfers
+      POSTGRES_PASSWORD: transfers
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transfers -d transfers"]
+      interval: 2s
+      retries: 30
+
+  kafka:
+    image: ${KAFKA_IMAGE:-docker.io/apache/kafka:4.2.0}
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:9092 > /dev/null 2>&1"]
+      interval: 3s
+      retries: 40
+
+  app:
+    build:
+      context: .
+      dockerfile: src/main/docker/Dockerfile.jvm
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-docker.io/library/eclipse-temurin:21-jre}
+    image: transfer-status-quarkus:jvm
+    ports:
+      - "8080:8080"
+    environment:
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/transfers
+      QUARKUS_DATASOURCE_USERNAME: transfers
+      QUARKUS_DATASOURCE_PASSWORD: transfers
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/q/health/ready"]
+      interval: 2s
+      retries: 60
