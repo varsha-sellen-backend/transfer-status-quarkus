@@ -1,7 +1,6 @@
 package dev.varsha.transferstatus.api;
 
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -25,7 +24,7 @@ public class TransferResource {
     public TransferView get(@PathParam("id") String id) {
         TransferStatus transfer = TransferStatus.findById(id);
         if (transfer == null) {
-            throw new NotFoundException("Transfer " + id + " not found");
+            throw new TransferNotFoundException(id);
         }
         return TransferView.from(transfer);
     }
