@@ -1,6 +1,6 @@
 # Plan: transfer-status-quarkus
 
-Status: **draft, waiting for Varsha's approval.** No application code has been written.
+Status: **approved on 2026-12-09 with the section 5 recommendations, and implemented.** The decisions taken for B, E, F, G and H are described in README.md.
 
 ## 1. Project structure and extensions
 
