@@ -25,6 +25,12 @@ public class ProblemMappers {
                 e.getMessage(), path(uri)).toResponse();
     }
 
+    @ServerExceptionMapper
+    public Response invalidQueryParameter(InvalidQueryParameterException e, UriInfo uri) {
+        return new Problem("urn:problem-type:invalid-query-parameter", "Invalid query parameter", 400,
+                e.getMessage(), path(uri)).toResponse();
+    }
+
     /** Errors Quarkus raises itself: unknown path (404), wrong method (405), and so on. */
     @ServerExceptionMapper
     public Response webApplication(WebApplicationException e, UriInfo uri) {
